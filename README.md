@@ -66,7 +66,7 @@ Ingest a log via a standard HTTP request.
 
 1.  **Navigate to the server directory**:
     ```bash
-    cd devlog-ui_server
+    cd devlog_ui_server
     ```
 
 2.  **Install dependencies**:
