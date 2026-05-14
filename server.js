@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -31,10 +32,40 @@ const broadcastLog = (data) => {
   return logData;
 };
 
+const { GoogleGenAI } = require('@google/genai');
+
 // Phase 3: Express API Endpoint for logs
 app.post('/log', (req, res) => {
   const logData = broadcastLog(req.body);
   res.status(202).json({ status: 'Log received', data: logData });
+});
+
+// AI Explanation Endpoint
+app.post('/api/ai/explain', async (req, res) => {
+  const { message, type, source } = req.body;
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
+  }
+  
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const prompt = `You are an expert senior software engineer. Please analyze the following ${type} log/error from ${source || 'the application'}. 
+Provide a clear, concise explanation of why this happened and concrete steps to fix it. 
+Format your response in Markdown, using code blocks for any commands or code snippets.
+
+Log Message:
+${message}`;
+    
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+    });
+    
+    res.json({ explanation: response.text });
+  } catch (error) {
+    console.error('AI Explanation Error:', error);
+    res.status(500).json({ error: 'Failed to generate explanation.' });
+  }
 });
 
 io.on('connection', (socket) => {
